@@ -1,0 +1,547 @@
+```html
+<!DOCTYPE html>
+<html>
+<head>
+<title>Birthday Quest</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+
+body{
+margin:0;
+font-family:Arial;
+overflow:hidden;
+color:white;
+}
+
+/* ENVIRONMENT */
+
+#environment{
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+z-index:-1;
+overflow:hidden;
+}
+
+/* CAKE */
+
+#cake{
+position:absolute;
+left:50%;
+top:40%;
+transform:translate(-50%,-50%);
+font-size:120px;
+opacity:0;
+transition:1s;
+pointer-events:none;
+}
+
+/* FOREST */
+
+.forest{background:linear-gradient(#0f2027,#203a43);}
+
+.tree{
+position:absolute;
+bottom:0;
+font-size:120px;
+animation:sway 4s infinite alternate;
+}
+
+.firefly{
+position:absolute;
+font-size:16px;
+animation:glow 2s infinite alternate;
+}
+
+@keyframes sway{
+from{transform:rotate(-1deg)}
+to{transform:rotate(1deg)}
+}
+
+@keyframes glow{
+from{opacity:0.2}
+to{opacity:1}
+}
+
+/* CASTLE */
+
+.castle{background:linear-gradient(#3b1c5a,#1a0933);}
+
+.sparkle{
+position:absolute;
+font-size:18px;
+animation:twinkle 2s infinite alternate;
+}
+
+@keyframes twinkle{
+from{opacity:0.3}
+to{opacity:1}
+}
+
+/* SKY */
+
+.sky{background:linear-gradient(#5ec7ff,#bde9ff);}
+
+.cloud{
+position:absolute;
+font-size:90px;
+animation:cloudmove 30s linear infinite;
+}
+
+@keyframes cloudmove{
+from{transform:translateX(-200px)}
+to{transform:translateX(120vw)}
+}
+
+/* PLAYER */
+
+#player{
+position:absolute;
+font-size:40px;
+left:50%;
+bottom:120px;
+transform:translateX(-50%);
+}
+
+/* UI */
+
+#ui{
+position:absolute;
+bottom:0;
+width:100%;
+background:rgba(0,0,0,0.65);
+padding:20px;
+z-index:10;
+}
+
+#message{
+font-size:24px;
+margin-bottom:10px;
+}
+
+button{
+padding:8px 16px;
+margin:4px;
+border:none;
+border-radius:6px;
+background:#ff4f81;
+color:white;
+cursor:pointer;
+}
+
+button:hover{background:#ff2f6d;}
+
+/* INVENTORY */
+
+#inventory{
+position:absolute;
+top:10px;
+right:10px;
+display:grid;
+grid-template-columns:repeat(4,60px);
+gap:6px;
+}
+
+.slot{
+width:60px;
+height:60px;
+border:2px solid white;
+display:flex;
+align-items:center;
+justify-content:center;
+background:rgba(0,0,0,0.5);
+position:relative;
+}
+
+.tooltip{
+position:absolute;
+bottom:65px;
+background:black;
+padding:4px 6px;
+font-size:12px;
+display:none;
+}
+
+.slot:hover .tooltip{display:block;}
+
+/* MAP */
+
+#map{
+position:absolute;
+top:10px;
+left:10px;
+background:rgba(0,0,0,0.7);
+padding:10px;
+border-radius:6px;
+z-index:10;
+}
+
+/* JUMPSCARE */
+
+#jumpscare{
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+background:black;
+display:flex;
+align-items:center;
+justify-content:center;
+font-size:140px;
+opacity:0;
+transition:0.2s;
+pointer-events:none;
+}
+
+/* CELEBRATION */
+
+.firework{
+position:absolute;
+font-size:40px;
+animation:boom 2s ease-out forwards;
+}
+
+@keyframes boom{
+0%{transform:scale(0);opacity:1;}
+80%{transform:scale(2);opacity:1;}
+100%{transform:scale(2.5);opacity:0;}
+}
+
+.balloon{
+position:absolute;
+font-size:40px;
+bottom:-60px;
+animation:floatUp 6s linear forwards;
+}
+
+@keyframes floatUp{
+from{transform:translateY(0)}
+to{transform:translateY(-120vh)}
+}
+
+.celebrationText{
+font-size:42px;
+text-align:center;
+text-shadow:0 0 10px pink,0 0 20px orange,0 0 40px gold;
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="environment"></div>
+<div id="player">🧙</div>
+<div id="cake">🎂</div>
+<div id="inventory"></div>
+
+<div id="map">
+<button onclick="goForest()">Forest</button>
+<button onclick="goCastle()">Castle</button>
+<button onclick="goSky()">Sky</button>
+</div>
+
+<div id="jumpscare">👹</div>
+
+<div id="ui">
+<div id="message">Welcome to the Birthday Quest! Collect 3 magical wishes.</div>
+<div id="choices"></div>
+</div>
+
+<script>
+
+/* PLAYER */
+
+let player=document.getElementById("player")
+
+document.addEventListener("keydown",e=>{
+let x=player.offsetLeft
+let y=player.offsetTop
+
+if(e.key==="ArrowRight") player.style.left=x+10+"px"
+if(e.key==="ArrowLeft") player.style.left=x-10+"px"
+if(e.key==="ArrowUp") player.style.top=y-10+"px"
+if(e.key==="ArrowDown") player.style.top=y+10+"px"
+})
+
+/* MOBILE TAP MOVE */
+
+document.addEventListener("touchstart",e=>{
+let t=e.touches[0]
+player.style.left=t.clientX+"px"
+player.style.top=t.clientY+"px"
+})
+
+/* INVENTORY */
+
+let inventory=[]
+let wishes=0
+
+let starFound=false
+let candleFound=false
+let balloonFound=false
+let giftFound=false
+
+function addItem(icon,name){
+
+if(inventory.length>=8){
+message.innerHTML="Inventory full!"
+return
+}
+
+inventory.push(name)
+
+let slot=document.createElement("div")
+slot.className="slot"
+slot.innerHTML="<span>"+icon+"</span><div class='tooltip'>"+name+"</div>"
+
+inventoryDiv.appendChild(slot)
+}
+
+let inventoryDiv=document.getElementById("inventory")
+
+/* ENV CLEAR */
+
+function clearEnv(){
+environment.innerHTML=""
+environment.className=""
+}
+
+let environment=document.getElementById("environment")
+let message=document.getElementById("message")
+let choices=document.getElementById("choices")
+
+/* FOREST */
+
+function goForest(){
+
+clearEnv()
+environment.className="forest"
+
+for(let i=0;i<8;i++){
+let t=document.createElement("div")
+t.className="tree"
+t.innerHTML="🌲"
+t.style.left=Math.random()*100+"vw"
+environment.appendChild(t)
+}
+
+for(let i=0;i<25;i++){
+let f=document.createElement("div")
+f.className="firefly"
+f.innerHTML="✨"
+f.style.left=Math.random()*100+"vw"
+f.style.top=Math.random()*100+"vh"
+environment.appendChild(f)
+}
+
+message.innerHTML="The enchanted forest glows around you."
+
+choices.innerHTML=`
+<button onclick="findStar()">Climb glowing tree</button>
+<button onclick="fail()">Enter dark cave</button>
+<button onclick="secret()">Follow whispering path</button>
+`
+}
+
+/* CASTLE */
+
+function goCastle(){
+
+clearEnv()
+environment.className="castle"
+
+let castle=document.createElement("div")
+castle.innerHTML="🏰"
+castle.style.position="absolute"
+castle.style.bottom="0"
+castle.style.fontSize="200px"
+castle.style.left="50%"
+castle.style.transform="translateX(-50%)"
+
+environment.appendChild(castle)
+
+message.innerHTML="Inside the enchanted castle..."
+
+choices.innerHTML=`
+<button onclick="findCandle()">Open magic library</button>
+<button onclick="fail()">Pull rusty lever</button>
+`
+}
+
+/* SKY */
+
+function goSky(){
+
+clearEnv()
+environment.className="sky"
+
+for(let i=0;i<6;i++){
+let c=document.createElement("div")
+c.className="cloud"
+c.innerHTML="☁"
+c.style.top=Math.random()*60+"vh"
+environment.appendChild(c)
+}
+
+message.innerHTML="Floating islands drift through the sky."
+
+choices.innerHTML=`
+<button onclick="findBalloon()">Pop giant balloon</button>
+<button onclick="fail()">Touch storm cloud</button>
+`
+}
+
+/* ITEMS */
+
+function findStar(){
+if(starFound){message.innerHTML="You already climbed this tree.";return}
+starFound=true
+addItem("⭐","Magic Star")
+wishes++
+checkWin()
+}
+
+function findCandle(){
+if(candleFound){message.innerHTML="Library already searched.";return}
+candleFound=true
+addItem("🕯","Birthday Candle")
+wishes++
+checkWin()
+}
+
+function findBalloon(){
+if(balloonFound){message.innerHTML="Balloon already popped.";return}
+balloonFound=true
+addItem("🎈","Magic Balloon")
+wishes++
+checkWin()
+}
+
+/* FAIL */
+
+function fail(){
+let j=document.getElementById("jumpscare")
+j.style.opacity=1
+
+setTimeout(()=>{
+j.style.opacity=0
+message.innerHTML="You triggered a trap! Try another path."
+choices.innerHTML=""
+},300)
+}
+
+/* SECRET */
+
+function secret(){
+
+if(giftFound){
+message.innerHTML="You already found the secret gift."
+return
+}
+
+giftFound=true
+addItem("🎁","Secret Gift")
+
+message.innerHTML="You discovered a hidden birthday gift!"
+choices.innerHTML="<button onclick='secretEnd()'>Open it</button>"
+}
+
+/* ENDINGS */
+
+function secretEnd(){
+
+clearEnv()
+document.body.style.background="black"
+
+message.className="celebrationText"
+message.innerHTML="🎁 The secret gift reveals..."
+
+choices.innerHTML=""
+
+setTimeout(finale,1500)
+}
+
+function checkWin(){
+
+if(wishes>=3){
+
+clearEnv()
+
+document.body.style.background="linear-gradient(#ff7e5f,#feb47b)"
+
+message.className="celebrationText"
+message.innerHTML="🎂 All wishes collected! 🎂"
+
+choices.innerHTML=""
+
+setTimeout(finale,1500)
+
+}
+}
+
+/* FINALE */
+
+function finale(){
+
+launchFireworks()
+spawnBalloons()
+
+let cake=document.getElementById("cake")
+cake.style.opacity=1
+
+player.style.transition="2s"
+player.style.left="50%"
+player.style.top="45%"
+
+setTimeout(()=>{
+message.innerHTML="🎉 The wizard found the birthday cake! 🎉 Happy Birthday!!!May your year be filled with adventure!!"
+},2000)
+}
+
+/* FIREWORKS */
+
+function launchFireworks(){
+
+setInterval(()=>{
+
+let fw=document.createElement("div")
+fw.className="firework"
+fw.innerHTML="🎆"
+fw.style.left=Math.random()*100+"vw"
+fw.style.top=Math.random()*60+"vh"
+
+document.body.appendChild(fw)
+
+setTimeout(()=>fw.remove(),2000)
+
+},500)
+}
+
+/* BALLOONS */
+
+function spawnBalloons(){
+
+setInterval(()=>{
+
+let b=document.createElement("div")
+b.className="balloon"
+b.innerHTML="🎈"
+b.style.left=Math.random()*100+"vw"
+
+document.body.appendChild(b)
+
+setTimeout(()=>b.remove(),6000)
+
+},1200)
+}
+
+</script>
+
+</body>
+</html>
+```
